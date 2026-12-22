@@ -1,0 +1,16 @@
+{
+ "name": "Quiet Words",
+ "short_name": "Quiet Words",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#7fb4c4",
+ "theme_color": "#7fb4c4",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

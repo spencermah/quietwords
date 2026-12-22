@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quiet Words</title>
+<meta name="claude:search" content="A calm word puzzle game for a tablet, in the style of Wordscapes. Swipe or tap letters on a wheel to spell words and fill in a small crossword over painted scenery. Large letters, free hints, no ads, no links, no timer. Also: word connect, crossword, anagram game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!--HOSTED-->
+<!-- The browser itself refuses anything that does not come from this folder: no ads, no trackers. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quiet Words">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<!--/HOSTED-->
+<style>
+:root{color-scheme:light;--deep:#174a5c;--ink:#16262e;--sun:#ffd35c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#7fb4c4}
+body{position:fixed;inset:0;color:var(--ink);font:500 20px/1.4 ui-rounded,"SF Pro Rounded","Avenir Next",Nunito,system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#scene{position:absolute;inset:0;width:100%;height:100%}
+button{font:inherit;font-weight:700;color:var(--ink);border:0;border-radius:18px;background:#fff;min-height:60px;padding:0 24px;box-shadow:0 3px 0 #0003;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #0003}
+button:focus-visible,input:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+button.main{background:var(--deep);color:#fff}
+
+#app{position:absolute;inset:0;display:grid;gap:10px;
+  padding:calc(12px + env(safe-area-inset-top,0px)) calc(18px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(18px + env(safe-area-inset-left,0px));
+  grid-template:"head" auto "board" minmax(0,1fr) "say" 72px "play" auto / minmax(0,1fr)}
+header{grid-area:head;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:24px;line-height:1.1;font-weight:700;background:#fff;border-radius:18px;padding:0 24px;min-height:60px;display:flex;align-items:center}
+#board{grid-area:board;position:relative}
+.cell{position:absolute;display:grid;place-items:center;border-radius:16%;background:#ffffffd9;box-shadow:0 2px 0 #0003,inset 0 0 0 2px #16262e40;font-weight:700;line-height:1;color:var(--ink)}
+.cell.hint{background:#fff3c9;box-shadow:0 2px 0 #0003,inset 0 0 0 3px #b98a0c}
+.cell.on{background:var(--deep);color:#fff;box-shadow:0 2px 0 #0004,inset 0 0 0 2px #fff6}
+.cell.pop{animation:pop .5s both}
+.cell.again{animation:again .9s}
+@keyframes pop{0%{transform:scale(.7)}55%{transform:scale(1.14)}100%{transform:none}}
+@keyframes again{30%,70%{background:var(--sun);color:var(--ink)}}
+
+#say{grid-area:say;display:flex;align-items:center;justify-content:center;gap:12px}
+#word{min-height:64px;padding:0 26px;border-radius:32px;display:flex;align-items:center;font-size:34px;font-weight:700;letter-spacing:.06em;background:var(--deep);color:#fff;white-space:nowrap}
+#word:empty{visibility:hidden}
+#word.note{background:#fff;color:var(--ink);font-size:24px;letter-spacing:0}
+#word.good{background:var(--sun);color:var(--ink)}
+#word.no{animation:no .4s}
+@keyframes no{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+[hidden]{display:none!important}
+
+#play{grid-area:play;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:12px}
+#play>button{min-height:76px;padding:0 10px;width:100%;max-width:156px;font-size:24px}
+#hint{justify-self:end}
+#wheel{--s:min(43vh,58vw,430px);width:var(--s);height:var(--s);position:relative;border-radius:50%;background:#ffffffe0;box-shadow:0 6px 0 #0002,inset 0 0 0 3px #fff}
+#wheel svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#wheel polyline{fill:none;stroke:var(--deep);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.ltr{position:absolute;width:25%;height:25%;margin:-12.5%;border-radius:50%;display:grid;place-items:center;font-size:calc(var(--s)*.165);line-height:1;font-weight:700;pointer-events:none;transition:left .3s,top .3s}
+.ltr.on{background:var(--deep);color:#fff}
+
+@media (orientation:landscape){
+  #app{grid-template:"head head" auto "board say" 72px "board play" minmax(0,1fr) / minmax(0,1.15fr) minmax(0,1fr);column-gap:24px}
+  #play{grid-template-columns:1fr 1fr;align-content:center;gap:16px}
+  #wheel{--s:min(40vw,calc(100vh - 290px),470px);grid-column:1/-1;grid-row:1;justify-self:center}
+  #play>button{max-width:190px;min-height:70px}
+  #shuffle{justify-self:end}#hint{justify-self:start}
+}
+@media (max-width:600px){
+  #wheel{--s:min(40vh,56vw)}#play{gap:6px}#play>button{font-size:16px;min-height:60px;padding:0}#word{font-size:26px;padding:0 18px}#word.note{font-size:18px}
+  h1{font-size:19px;padding:0 16px}header button{padding:0 16px;font-size:17px}#say button{padding:0 14px;font-size:17px}
+}
+
+.over{position:absolute;inset:0;background:#0d2530a6;display:grid;place-items:center;padding:20px;z-index:5}
+.card{background:#fff;border-radius:30px;padding:34px;width:min(520px,100%);max-height:100%;overflow:auto;text-align:center;display:grid;gap:16px;touch-action:pan-y}
+.card h2{margin:0;font-size:38px;line-height:1.05}
+.card p{margin:0;font-size:22px}
+.card button{width:100%;min-height:72px;font-size:24px}
+.card button:not(.main){background:#e4eef1}
+#family{display:grid;gap:12px;text-align:left;border-top:2px solid #d5e0e4;padding-top:18px}
+#family label{display:grid;gap:4px;font-size:18px}
+input{font:inherit;font-size:22px;padding:12px 14px;border:2px solid #6a828c;border-radius:14px;width:100%;color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text}
+#hold{position:relative;overflow:hidden;font-size:18px!important;min-height:60px!important}
+#hold::before{content:"";position:absolute;inset:0;background:var(--sun);transform:scaleX(0);transform-origin:left}
+#hold.go::before{transform:none;transition:transform 2s linear}
+#hold span{position:relative}
+@media (prefers-reduced-motion:reduce){.cell.pop,.cell.again,#word.no{animation:none}.ltr{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<main id="app">
+  <header><h1 id="title">Puzzle 1</h1><button id="menu">Options</button></header>
+  <div id="board" role="img" aria-label="Crossword"></div>
+  <div id="say"><button id="clear" hidden>Clear</button><div id="word" aria-live="polite"></div><button id="enter" class="main" hidden>Enter</button></div>
+  <div id="play">
+    <button id="shuffle">Shuffle</button>
+    <div id="wheel"><svg viewBox="0 0 100 100"><polyline id="line" points=""/></svg></div>
+    <button id="hint">Hint</button>
+  </div>
+</main>
+
+<div class="over" id="done" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="doneT">
+  <h2 id="doneT">Well done!</h2><p id="doneP"></p><button class="main" id="next">Next puzzle</button></div></div>
+
+<div class="over" id="opts" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="optT">
+  <h2 id="optT">Options</h2>
+  <p>Slide your finger across the letters to spell a word, then lift it. Or tap the letters one at a time.</p>
+  <button class="main" id="back">Back to the puzzle</button>
+  <button id="sound">Sound is on</button>
+  <button id="hold"><span>Family settings (press and hold)</span></button>
+  <div id="family" hidden>
+    <label>Player’s name, for the “Well done” message<input id="name" maxlength="20" autocomplete="off" autocorrect="off"></label>
+    <label>Puzzle number<input id="jump" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+    <button id="save">Save</button>
+  </div></div></div>
+
+<script>
+const LEVELS = /*LEVELS*/[];
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'quiet-words-v1';
+
+/* ---------- saved progress ---------- */
+let S = {level: 0, found: [], hints: [], extra: [], sound: true, name: ''};
+try { S = {...S, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch {}
+if (!Number.isInteger(S.level) || S.level < 0) S.level = 0;
+for (const k of ['found', 'hints', 'extra']) if (!Array.isArray(S[k])) S[k] = [];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+navigator.storage?.persist?.().catch(() => {});
+
+/* ---------- puzzle ---------- */
+let L, cells, order, sel = [], tapping = false, busy = false;
+// Level text: "letters;word+x+y+direction,...;extra words"
+function parse(n) {
+  const [letters, words, extra] = LEVELS[n % LEVELS.length].split(';');
+  return {letters: [...letters], extra: new Set(extra.split(',')), words: words.split(',').map(t => {
+    const w = t.slice(0, -3), [x, y, d] = [...t.slice(-3)].map(Number);
+    return {w, at: [...w].map((_, i) => d ? `${x},${y + i}` : `${x + i},${y}`)};
+  })};
+}
+function start() {
+  L = parse(S.level); sel = []; tapping = busy = false;
+  cells = new Map();
+  $('board').replaceChildren();
+  for (const {w, at} of L.words) at.forEach((p, i) => {
+    if (cells.has(p)) return;
+    const el = document.createElement('div'); el.className = 'cell';
+    $('board').append(el); cells.set(p, {el, ch: w[i].toUpperCase()});
+  });
+  order = L.letters.map((_, i) => i); mix();
+  document.querySelectorAll('.ltr').forEach(e => e.remove());
+  L.letters.forEach(ch => { const e = document.createElement('div'); e.className = 'ltr'; e.textContent = ch.toUpperCase(); $('wheel').append(e); });
+  $('title').textContent = `Puzzle ${S.level + 1}`;
+  paint(); placeWheel(); fitBoard(); show(''); drawScene();
+  if (isDone()) finish();
+}
+const isDone = () => L.words.every(o => S.found.includes(o.w));
+function paint() {
+  const on = new Set(L.words.filter(o => S.found.includes(o.w)).flatMap(o => o.at));
+  for (const [p, c] of cells) {
+    const h = S.hints.includes(p);
+    c.el.classList.toggle('on', on.has(p)); c.el.classList.toggle('hint', h && !on.has(p));
+    c.el.textContent = on.has(p) || h ? c.ch : '';
+  }
+}
+function fitBoard() {
+  const b = $('board'), W = b.clientWidth, H = b.clientHeight;
+  const ps = [...cells.keys()].map(p => p.split(',').map(Number));
+  const cols = Math.max(...ps.map(p => p[0])) + 1, rows = Math.max(...ps.map(p => p[1])) + 1;
+  const s = Math.min(W / cols, H / rows, 92), ox = (W - s * cols) / 2, oy = (H - s * rows) / 2;
+  for (const [p, {el}] of cells) {
+    const [x, y] = p.split(',').map(Number);
+    el.style.cssText = `left:${ox + x * s}px;top:${oy + y * s}px;width:${s - 5}px;height:${s - 5}px;font-size:${s * .62}px`;
+  }
+}
+
+/* ---------- letter wheel ---------- */
+const spot = i => { const n = L.letters.length, a = order.indexOf(i) / n * 2 * Math.PI - Math.PI / 2; return [50 + 34.5 * Math.cos(a), 50 + 34.5 * Math.sin(a)]; };
+function mix() { const was = order.join(); do for (let i = order.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; } while (order.join() === was); }
+function placeWheel() { document.querySelectorAll('.ltr').forEach((e, i) => { const [x, y] = spot(i); e.style.left = x + '%'; e.style.top = y + '%'; }); drawSel(); }
+function drawSel(finger) {
+  document.querySelectorAll('.ltr').forEach((e, i) => e.classList.toggle('on', sel.includes(i)));
+  const pts = sel.map(spot); if (finger && pts.length) pts.push(finger);
+  $('line').setAttribute('points', pts.map(p => p.join()).join(' '));
+  $('clear').hidden = $('enter').hidden = !tapping;
+}
+const spelled = () => sel.map(i => L.letters[i]).join('');
+let noteT;
+function show(text, cls = '') {
+  clearTimeout(noteT);
+  const w = $('word'); w.className = ''; void w.offsetWidth; w.className = cls; w.textContent = text;
+  if (cls) noteT = setTimeout(() => show(sel.length ? spelled().toUpperCase() : ''), 1500);
+}
+const point = e => { const r = $('wheel').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100]; };
+const hit = ([x, y], reach) => {
+  let best = -1, bd = reach;
+  L.letters.forEach((_, i) => { const [a, b] = spot(i), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = i; } });
+  return best;
+};
+let finger = null, dragged = false, before = [], last;
+$('wheel').addEventListener('pointerdown', e => {
+  if (busy || (finger !== null && dragged)) return;           // a resting palm can't break a swipe
+  const p = point(e), i = hit(p, 17); if (i < 0) return;
+  if (finger === null) before = tapping ? sel.slice() : [];
+  finger = e.pointerId; dragged = false; last = p;
+  try { $('wheel').setPointerCapture(finger); } catch {}
+  sel = tapping && !before.includes(i) ? [...before, i] : [i];
+  show(spelled().toUpperCase()); drawSel(p); tone(sel.length);
+});
+$('wheel').addEventListener('pointermove', e => {
+  if (e.pointerId !== finger) return;
+  const p = point(e), n = Math.ceil(Math.hypot(p[0] - last[0], p[1] - last[1]) / 4) || 1;
+  for (let k = 1; k <= n; k++) {                               // fast swipes skip no letters
+    const i = hit([last[0] + (p[0] - last[0]) * k / n, last[1] + (p[1] - last[1]) * k / n], 11.5);
+    if (i < 0 || i === sel.at(-1)) continue;
+    if (i === sel.at(-2)) { sel.pop(); dragged = true; }
+    else if (!sel.includes(i)) { sel.push(i); dragged = true; tone(sel.length); }
+  }
+  last = p; show(spelled().toUpperCase()); drawSel(p);
+});
+const lift = e => {
+  if (e.pointerId !== finger) return;
+  finger = null;
+  if (e.type === 'pointercancel') return reset();
+  if (dragged) return submit();
+  // A tap: keep the letter and wait for the next one. Tapping the last letter again takes it off.
+  if (before.length && before.at(-1) === sel[0] && sel.length === 1) sel = before.slice(0, -1);
+  tapping = sel.length > 0;
+  show(spelled().toUpperCase()); drawSel();
+  const w = spelled(), open = L.words.filter(o => !S.found.includes(o.w)).map(o => o.w);
+  if (open.includes(w) && !open.some(o => o !== w && o.startsWith(w))) submit();
+};
+$('wheel').addEventListener('pointerup', lift);
+$('wheel').addEventListener('pointercancel', lift);
+function reset() { sel = []; tapping = false; show(''); drawSel(); }
+
+function submit() {
+  const w = spelled(); sel = []; tapping = false; drawSel();
+  if (w.length < 2) return show('');
+  const o = L.words.find(o => o.w === w);
+  if (o && S.found.includes(w)) { flash(o, 'again'); return show('Already found', 'note'); }
+  if (o) { S.found.push(w); show(w.toUpperCase(), 'good'); chime(); return progress([o]); }
+  if (L.extra.has(w)) {
+    if (S.extra.includes(w)) return show('Already found', 'note');
+    S.extra.push(w); save(); chime(); return show(`${w.toUpperCase()} is an extra word`, 'note good');
+  }
+  show(w.toUpperCase(), 'no');
+}
+function flash(o, cls) { o.at.forEach((p, i) => { const e = cells.get(p).el; e.classList.remove('pop', 'again'); void e.offsetWidth; e.style.animationDelay = i * 60 + 'ms'; e.classList.add(cls); }); }
+function progress(fresh) {
+  // Words whose every square is showing count as found.
+  const seen = new Set([...S.hints, ...L.words.filter(o => S.found.includes(o.w)).flatMap(o => o.at)]);
+  for (const o of L.words) if (!S.found.includes(o.w) && o.at.every(p => seen.has(p))) { S.found.push(o.w); fresh.push(o); }
+  save(); paint(); fresh.forEach(o => flash(o, 'pop'));
+  if (isDone()) { busy = true; setTimeout(finish, 1300); }
+}
+function finish() {
+  busy = true;
+  $('doneT').textContent = S.name ? `Well done, ${S.name}!` : 'Well done!';
+  const n = S.extra.length;
+  $('doneP').textContent = `You finished puzzle ${S.level + 1}` + (n ? ` and found ${n} extra word${n > 1 ? 's' : ''}.` : '.');
+  $('done').hidden = false; $('next').focus({preventScroll: true}); fanfare();
+}
+function go(n) { Object.assign(S, {level: n, found: [], hints: [], extra: []}); save(); start(); }
+
+$('next').onclick = () => { if ($('done').hidden) return; $('done').hidden = true; go(S.level + 1); };
+$('shuffle').onclick = () => { if (busy) return; reset(); mix(); placeWheel(); };
+$('clear').onclick = reset;
+$('enter').onclick = submit;
+$('hint').onclick = () => {
+  if (busy) return;
+  const shown = p => cells.get(p).el.textContent;
+  const o = L.words.filter(o => !S.found.includes(o.w)).sort((a, b) => b.at.filter(shown).length / b.w.length - a.at.filter(shown).length / a.w.length || a.w.length - b.w.length)[0];
+  if (!o) return;
+  const p = o.at.find(p => !shown(p)); if (p) S.hints.push(p);
+  reset(); progress([]); if (p) flash({at: [p]}, 'pop'); tone(4);
+};
+
+/* ---------- options ---------- */
+const label = () => $('sound').textContent = S.sound ? 'Sound is on' : 'Sound is off';
+$('menu').onclick = () => { reset(); label(); $('family').hidden = true; $('hold').hidden = false; $('opts').hidden = false; };
+$('back').onclick = () => { document.activeElement?.blur(); $('opts').hidden = true; };
+$('sound').onclick = () => { S.sound = !S.sound; save(); label(); chime(); };
+let holdT;
+const letGo = () => { clearTimeout(holdT); $('hold').classList.remove('go'); };
+$('hold').addEventListener('pointerdown', () => { $('hold').classList.add('go'); holdT = setTimeout(() => {
+  letGo(); $('hold').hidden = true; $('family').hidden = false; $('name').value = S.name; $('jump').value = S.level + 1; }, 2000); });
+for (const t of ['pointerup', 'pointerleave', 'pointercancel']) $('hold').addEventListener(t, letGo);
+$('save').onclick = () => {
+  S.name = $('name').value.trim(); save();
+  const n = parseInt($('jump').value, 10);
+  $('back').onclick();
+  if (n > 0 && n - 1 !== S.level) { $('done').hidden = true; go(n - 1); }
+};
+
+/* ---------- keyboard, for playing at a desk ---------- */
+addEventListener('keydown', e => {
+  if (busy || !$('opts').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Enter' && tapping) { e.preventDefault(); submit(); }
+  else if (e.key === 'Escape') reset();
+  else if (e.key === 'Backspace') { sel.pop(); tapping = sel.length > 0; show(spelled().toUpperCase()); drawSel(); }
+  else { const i = L.letters.findIndex((c, i) => c === e.key.toLowerCase() && !sel.includes(i)); if (i >= 0) { sel.push(i); tapping = true; show(spelled().toUpperCase()); drawSel(); } }
+});
+
+/* ---------- stop the page zooming, scrolling or selecting by accident ---------- */
+document.addEventListener('touchmove', e => { if (!e.target.closest?.('.card')) e.preventDefault(); }, {passive: false});
+for (const t of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(t, e => e.preventDefault());
+
+/* ---------- sound ---------- */
+let ac;
+function note(f, t = 0, len = .25, v = .12) {
+  if (!S.sound) return;
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), at = ac.currentTime + t;
+    o.type = 'sine'; o.frequency.value = f; o.connect(g).connect(ac.destination);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .015); g.gain.exponentialRampToValueAtTime(.0001, at + len);
+    o.start(at); o.stop(at + len + .02);
+  } catch {}
+}
+const SCALE = [262, 294, 330, 392, 440, 523, 587, 659];
+const tone = n => note(SCALE[Math.min(n, 8) - 1], 0, .16, .07);
+const chime = () => { note(523); note(659, .1); note(784, .2, .5); };
+const fanfare = () => [392, 523, 659, 784].forEach((f, i) => note(f, i * .14, .6));
+
+/* ---------- painted scenery: changes every five puzzles ---------- */
+const SCENES = [
+  {kind: 'lake',   deep: '#174a5c', sky: ['#5fa8c9', '#d9eef0', '#ffe9c4'], sun: [.72, .30, '#fff6d8'], far: ['#a9c6cf', '#7fa6b1', '#4e7d86'], water: ['#9fd0d6', '#2f7486'], near: '#1d4c46'},
+  {kind: 'meadow', deep: '#7a2348', sky: ['#69b2de', '#c5e5ee', '#fdf3d6'], sun: [.22, .20, '#fffbe6'], far: ['#a8cba8', '#7fb374', '#5a9a52'], near: '#3b7a3c', bloom: ['#e8456b', '#ffd34f', '#ffffff', '#b06be0']},
+  {kind: 'sea',    deep: '#8a2f2a', sky: ['#48508f', '#e8787a', '#ffc57c'], sun: [.5, .47, '#fff0b8'], far: ['#8d5f8e', '#6b4777'], water: ['#f0a07c', '#41407c'], near: '#2b2450'},
+  {kind: 'snow',   deep: '#27407c', sky: ['#4f86c9', '#b7d5ee', '#f4e6ee'], sun: [.8, .16, '#ffffff'], far: ['#b4c7e0', '#8ea9cd', '#d8e4f1'], near: '#2c4a63', ground: '#f3f7fc'},
+  {kind: 'dunes',  deep: '#7b3417', sky: ['#3f9fb5', '#bfe3d8', '#ffe7b8'], sun: [.3, .22, '#fffbe0'], far: ['#eebc84', '#dd9a5c', '#c67a41'], near: '#a65a2c'},
+  {kind: 'lake',   deep: '#7a3510', sky: ['#7f9fc0', '#f1cfae', '#ffdf9e'], sun: [.28, .34, '#fff3c6'], far: ['#c3a6a0', '#b9723f', '#8c4a24'], water: ['#eec08d', '#7a5a56'], near: '#5a2c18'},
+  {kind: 'sea',    deep: '#0c5563', sky: ['#2f9bd0', '#a9e0ea', '#f2fbf0'], sun: [.8, .15, '#fffef0'], far: ['#7fb9ad', '#4d978b'], water: ['#6fd5d0', '#0e7f9c'], near: '#22654f'},
+  {kind: 'meadow', deep: '#503078', sky: ['#7d7cc4', '#e7b4c8', '#ffe2bd'], sun: [.7, .36, '#fff2cf'], far: ['#a894c4', '#8779b4', '#6f69a0'], near: '#4d5a86', bloom: ['#8d5fd0', '#b48bea', '#6a45b0', '#dcc4ff']},
+];
+function drawScene() {
+  const c = $('scene'), W = innerWidth, H = innerHeight, r = Math.min(devicePixelRatio || 1, 2);
+  if (!W || !H) return;
+  c.width = W * r; c.height = H * r;
+  const g = c.getContext('2d'); g.scale(r, r);
+  const group = Math.floor(S.level / 5), s = SCENES[group % SCENES.length];
+  document.documentElement.style.setProperty('--deep', s.deep);
+  let seed = group * 7919 + 13;
+  const rnd = () => (seed = (seed * 16807 + 11) % 2147483647) / 2147483647;
+  const U = Math.max(W, H) / 1000, hz = H * .56;
+  const grad = (y0, y1, cs) => { const q = g.createLinearGradient(0, y0, 0, y1); cs.forEach((k, i) => q.addColorStop(i / (cs.length - 1), k)); return q; };
+  const tint = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+  g.fillStyle = grad(0, hz, s.sky); g.fillRect(0, 0, W, H);
+  // sun and its glow
+  const [sx, sy] = [s.sun[0] * W, s.sun[1] * H];
+  const glow = g.createRadialGradient(sx, sy, 0, sx, sy, 420 * U);
+  glow.addColorStop(0, s.sun[2]); glow.addColorStop(.12, s.sun[2] + 'aa'); glow.addColorStop(1, s.sun[2] + '00');
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  g.fillStyle = s.sun[2]; g.beginPath(); g.arc(sx, sy, 38 * U, 0, 7); g.fill();
+  // clouds: flat-bottomed, lit from above
+  for (let i = 0; i < 6; i++) {
+    const x = rnd() * W, y = H * (.05 + rnd() * .3), w = (90 + rnd() * 130) * U;
+    g.save(); g.beginPath(); g.rect(0, 0, W, y); g.clip();
+    g.fillStyle = grad(y - w * .4, y, ['#ffffffd0', s.sky[2] + '50']);
+    g.beginPath();
+    for (let k = 0; k < 7; k++) { const t = k / 6 * 2 - 1, q = w * (.13 + .2 * (1 - t * t) * (.7 + rnd() * .5)); g.moveTo(x + t * w + q, y); g.arc(x + t * w, y - q * .15, q, 0, 7); }
+    g.fill(); g.restore();
+  }
+  // a line of hills or peaks; returns its height at x
+  const ridge = (base, amp, rough) => {
+    const p = [...Array(5)].map((_, i) => [rnd() * 7, (i + 1) * (1.1 + rnd() * .7), 1 / (i + 1) ** (rough ? 1 : 1.9)]);
+    return x => { const u = x / (900 * U); let v = 0; for (const [a, f, k] of p) v += (rough ? 1 - 2 * Math.abs(Math.sin(a + u * f * 2)) : Math.sin(a + u * f * 2.4)) * k; return base - amp * (v * .5 + .5); };
+  };
+  const fillTo = (f, y1, style) => { g.fillStyle = style; g.beginPath(); g.moveTo(0, y1); for (let x = 0; x <= W + 3; x += 3) g.lineTo(x, f(x)); g.lineTo(W + 3, y1); g.fill(); };
+  const pine = (x, y, h, col) => {
+    g.fillStyle = col; g.fillRect(x - h * .025, y - h * .15, h * .05, h * .17);
+    for (let k = 0; k < 5; k++) { const t = y - h * (.1 + k * .17), w = h * (.23 - k * .038); g.beginPath(); g.moveTo(x, t - h * .3); g.quadraticCurveTo(x + w * .3, t - h * .06, x + w, t); g.quadraticCurveTo(x, t + h * .035, x - w, t); g.quadraticCurveTo(x - w * .3, t - h * .06, x, t - h * .3); g.fill(); }
+  };
+  const water = s.water, rough = s.kind === 'lake' || s.kind === 'snow';
+  s.far.forEach((col, i) => {
+    const n = s.far.length, y = water ? hz : hz + i * H * .055;
+    const amp = s.kind === 'sea' ? H * (.1 - i * .045) : H * (rough ? .24 - i * .075 : .13 - i * .02);
+    const f = ridge(y, amp, rough && i < n - 1);
+    if (s.kind === 'sea') { const side = i ? -1 : 1, f0 = f; const k = x => Math.max(0, Math.min(1, side > 0 ? x / W * 2.2 - 1.1 : 1 - x / W * 2.6)); fillTo(x => hz - (hz - f0(x)) * Math.sqrt(k(x)), hz, grad(hz - amp, hz, [col, tint(col, s.sky[2], .3)])); return; }
+    fillTo(f, water ? hz : H, grad(y - amp, y + H * .05, [col, tint(col, s.sky[2], .38)]));
+    if (s.kind === 'snow' && i < 2) { // snow lying on the tops
+      g.save(); g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 3; x += 3) g.lineTo(x, f(x)); g.lineTo(W, H); g.clip();
+      fillTo(x => 0, 0, '#fff'); g.fillStyle = '#ffffffe6'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0);
+      for (let x = W; x >= -8; x -= 9 * U) g.lineTo(x, y - amp * .58 + (Math.sin(x / (13 * U)) + Math.sin(x / (31 * U) + i)) * 13 * U); g.fill(); g.restore();
+    }
+    if (s.kind === 'dunes') { // shaded lee side of each dune
+      g.save(); g.globalAlpha = .35; fillTo(x => f(x) + 14 * U + 46 * U * (1 + Math.sin(x / (120 * U) + i * 2)), H, tint(col, '#7a3a1c', .45)); g.restore();
+    }
+    if (rough && i === n - 1) for (let x = -10; x < W + 20; x += (9 + rnd() * 13) * U) pine(x, Math.min(f(x) + 8 * U, hz + 2), (28 + rnd() * 30) * U, tint(col, s.near, .35 + rnd() * .3));
+  });
+  if (water) {
+    // the far shore mirrored in the water
+    const d = H - hz; g.save(); g.beginPath(); g.rect(0, hz, W, d); g.clip();
+    g.fillStyle = grad(hz, H, water); g.fillRect(0, hz, W, d);
+    g.globalAlpha = .42; g.translate(0, 2 * hz); g.scale(1, -1); g.drawImage(c, 0, (hz - d * .6) * r, W * r, d * .6 * r, 0, hz - d * .6, W, d * .6); g.restore();
+    g.fillStyle = grad(hz, H, [water[1] + '00', water[1]]); g.fillRect(0, hz, W, d);
+    for (let i = 0; i < 130; i++) { const t = rnd() ** 1.6, y = hz + 3 + t * d, near = rnd() < .55, x = near ? sx + (rnd() - .5) * (60 + t * 320) * U : rnd() * W, w = (12 + t * 90) * U * (.5 + rnd()); g.fillStyle = near ? s.sun[2] + '80' : '#ffffff2e'; g.beginPath(); g.ellipse(x, y, w / 2, (1 + t * 2.2) * U, 0, 0, 7); g.fill(); }
+  }
+  // foreground
+  if (s.kind === 'lake') {
+    const f = ridge(H * 1.02, H * .07); fillTo(f, H, s.near);
+    for (const [x, h] of [[.03, 400], [.11, 270], [.96, 440], [.88, 300], [.18, 170]]) pine(x * W, f(x * W) + 12 * U, h * U, tint(s.near, '#0c2a2a', rnd() * .5));
+  } else if (s.kind === 'sea') {
+    if (group % 16 === 2 || s.near === '#2b2450') { // sailing boat against the sunset
+      const x = W * .2, y = hz + H * .045, b = 62 * U; g.fillStyle = s.near;
+      g.beginPath(); g.moveTo(x - b, y); g.quadraticCurveTo(x, y + b * .42, x + b, y - b * .06); g.closePath(); g.fill(); g.fillRect(x - b * .05, y - b * 1.9, b * .05, b * 1.9);
+      g.beginPath(); g.moveTo(x + b * .05, y - b * 1.85); g.quadraticCurveTo(x + b * .75, y - b * .9, x + b * .8, y - b * .14); g.lineTo(x + b * .05, y - b * .14); g.fill();
+      g.beginPath(); g.moveTo(x - b * .12, y - b * 1.6); g.quadraticCurveTo(x - b * .55, y - b * .7, x - b * .68, y - b * .14); g.lineTo(x - b * .12, y - b * .14); g.fill();
+    }
+    const f = ridge(H * 1.01, H * .06); fillTo(f, H, s.near);
+    for (let i = 0; i < 150; i++) { const x = rnd() * W, h = (40 + rnd() * 90) * U, l = (rnd() - .3) * 40 * U; g.strokeStyle = tint(s.near, s.far[1], rnd() * .5); g.lineWidth = 2.4 * U; g.beginPath(); g.moveTo(x, f(x) + 8 * U); g.quadraticCurveTo(x, f(x) - h * .6, x + l, f(x) - h); g.stroke(); }
+  } else if (s.kind === 'meadow') {
+    const f = ridge(hz + H * .19, H * .06); fillTo(f, H, grad(hz + H * .1, H, [tint(s.near, s.far[2], .5), s.near]));
+    for (let i = 0; i < 620; i++) {
+      const t = (i / 620) ** 1.3, x = rnd() * W, y = f(x) + 4 + t * (H - f(x)), q = (1.6 + t * 9) * U;
+      g.strokeStyle = tint(s.near, '#16351f', .35); g.lineWidth = q * .3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + q * .4, y + q * 3); g.stroke();
+      g.fillStyle = s.bloom[Math.floor(rnd() * 4)];
+      g.beginPath(); for (let k = 0; k < 5; k++) { const a = k * 1.2566, px = x + Math.cos(a) * q * .6, py = y + Math.sin(a) * q * .45; g.moveTo(px + q * .55, py); g.ellipse(px, py, q * .55, q * .42, 0, 0, 7); } g.fill();
+      if (t > .15) { g.fillStyle = '#ffd34f'; if (s.bloom[1] === '#ffd34f') g.fillStyle = '#6a3a1a'; g.beginPath(); g.arc(x, y, q * .3, 0, 7); g.fill(); }
+    }
+  } else if (s.kind === 'snow') {
+    const f = ridge(hz + H * .17, H * .05), k = ridge(H * .9, H * .06);
+    fillTo(f, H, grad(hz + H * .1, H, [s.ground, '#c3d5ea']));
+    for (let i = 0; i < 16; i++) { const x = rnd() * W; pine(x, f(x) + 8 * U, (60 + rnd() * 70) * U, tint(s.near, '#b9cde2', .25 + rnd() * .3)); }
+    fillTo(k, H, grad(H * .84, H, ['#ffffff', '#b8cce4']));
+    for (const [x, h] of [[.05, 380], [.14, 250], [.95, 420], [.86, 260]]) pine(x * W, k(x * W) + 16 * U, h * U, s.near);
+  } else {
+    const f = ridge(hz + H * .3, H * .08); fillTo(f, H, grad(hz + H * .2, H, [tint(s.near, '#ffd9a0', .3), s.near]));
+    g.lineWidth = 2 * U; for (let i = 1; i < 14; i++) { g.strokeStyle = '#ffffff16'; g.beginPath(); for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, f(x) + i * i * 3 * U + Math.sin(x / (60 * U) + i) * 5 * U); g.stroke(); }
+  }
+}
+
+let sizeT;
+addEventListener('resize', () => { fitBoard(); clearTimeout(sizeT); sizeT = setTimeout(() => { fitBoard(); drawScene(); }, 120); });
+start();
+}
+</script>
+<!--HOSTED-->
+<script>if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+<!--/HOSTED-->
+</body>
+</html>
